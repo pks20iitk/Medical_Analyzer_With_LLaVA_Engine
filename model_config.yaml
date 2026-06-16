@@ -1,0 +1,127 @@
+# configs/model_config.yaml
+# ──────────────────────────────────────────────────────────────────────────────
+# LLaVA Production Pipeline — Model Configuration
+# Override any value via environment variable (see api_server.py for env vars).
+# ──────────────────────────────────────────────────────────────────────────────
+
+# ── Model Selection ────────────────────────────────────────────────────────────
+
+# Recommended: best quality/speed tradeoff
+model:
+  id: "llava-hf/llava-v1.6-mistral-7b-hf"
+  family: "llava_next"           # auto-detected if omitted
+  revision: "main"               # HuggingFace branch/tag/commit
+
+# Available presets (comment/uncomment as needed):
+# model:
+#   id: "llava-hf/llava-1.5-7b-hf"          # Fastest, 7B, lower OCR quality
+#   id: "llava-hf/llava-v1.6-vicuna-13b-hf" # 13B, better accuracy
+#   id: "llava-hf/llava-v1.6-34b-hf"        # 34B, best quality, 4x A100 needed
+#   id: "llava-hf/LLaVA-NeXT-Video-7B-hf"   # Video support
+#   id: "llava-hf/llava-onevision-qwen2-7b-ov-hf"  # Multi-image + video
+
+# ── Quantization ───────────────────────────────────────────────────────────────
+
+quantization:
+  mode: "int4"                   # "none" | "int8" | "int4"
+  quant_type: "nf4"              # "nf4" | "fp4"  (only for int4)
+  double_quant: true             # Use nested quantization (saves ~0.4 bit)
+  compute_dtype: "float16"       # "float16" | "bfloat16"
+
+# ── Attention ──────────────────────────────────────────────────────────────────
+
+attention:
+  implementation: "sdpa"         # "sdpa" (default) | "flash_attention_2" | "eager"
+  # flash_attention_2 requires: pip install flash-attn --no-build-isolation
+  # Recommended for A100/H100 GPUs for 2-4x speedup
+
+# ── Device ─────────────────────────────────────────────────────────────────────
+
+device:
+  map: "auto"                    # "auto" | "cuda:0" | "cpu"
+  dtype: "float16"               # "float16" | "bfloat16" | "float32"
+
+# ── Generation Defaults ────────────────────────────────────────────────────────
+
+generation:
+  max_new_tokens: 512
+  temperature: 0.2               # Lower = more deterministic
+  top_p: 0.9
+  do_sample: false               # True enables temperature/top_p sampling
+  repetition_penalty: 1.1        # >1.0 discourages token repetition
+
+# ── Video ──────────────────────────────────────────────────────────────────────
+
+video:
+  num_frames: 8                  # Frames uniformly sampled from video
+
+# ── Caching ────────────────────────────────────────────────────────────────────
+
+cache:
+  enabled: true
+  max_size: 256                  # LRU cache entries
+  # For production: replace with Redis
+  # redis_url: "redis://localhost:6379/0"
+
+# ── API Server ─────────────────────────────────────────────────────────────────
+
+server:
+  host: "0.0.0.0"
+  port: 8000
+  workers: 1                     # DO NOT increase — GPU not safe to share across processes
+  log_level: "info"
+  rate_limit_rpm: 60             # Requests per minute per IP
+  enable_medical: true
+  enable_streaming: true
+  cors_origins: ["*"]            # Restrict in production
+
+# ── Image Preprocessing ────────────────────────────────────────────────────────
+
+preprocessing:
+  target_size: [336, 336]        # Default resize target
+  resize_mode: "letterbox"       # "pad" | "crop" | "letterbox" | "stretch"
+  min_resolution: [64, 64]       # Reject images smaller than this
+  max_resolution: [4096, 4096]   # Warn on images larger than this
+  blur_threshold: 100.0          # Laplacian variance; below = blurry
+  min_brightness: 0.05
+  max_brightness: 0.98
+
+# ── Fine-Tuning ────────────────────────────────────────────────────────────────
+
+finetuning:
+  lora_r: 128
+  lora_alpha: 256
+  lora_dropout: 0.05
+  target_modules:
+    - "q_proj"
+    - "v_proj"
+    - "k_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+  mm_projector_lr: 2.0e-5
+  learning_rate: 2.0e-4
+  warmup_ratio: 0.03
+  lr_scheduler: "cosine"
+  num_train_epochs: 1
+  per_device_train_batch_size: 4
+  gradient_accumulation_steps: 4
+  bf16: true
+  model_max_length: 2048
+
+# ── Medical Analysis ───────────────────────────────────────────────────────────
+
+medical:
+  disclaimer: "FOR RESEARCH USE ONLY. Not a clinical diagnostic tool."
+  confidence_threshold: 0.5      # Below this, mark finding as uncertain
+  urgency_auto_detect: true      # Auto-detect urgency from text
+  red_flag_detection: true       # Enable red-flag pattern matching
+
+# ── Logging ────────────────────────────────────────────────────────────────────
+
+logging:
+  level: "INFO"                  # "DEBUG" | "INFO" | "WARNING" | "ERROR"
+  format: "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+  log_requests: true             # Log every API request
+  log_responses: false           # Do NOT log full responses (may contain PHI)

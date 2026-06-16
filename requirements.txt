@@ -1,0 +1,64 @@
+# LLaVA Production Pipeline — Requirements
+# Install: pip install -r requirements.txt
+#
+# For GPU (CUDA 12.1+):
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+#
+# For FlashAttention-2 (A100 / H100 only):
+#   pip install flash-attn --no-build-isolation
+
+# ── Core ───────────────────────────────────────────────────────────────────────
+torch>=2.2.0
+torchvision>=0.17.0
+transformers>=4.40.0              # LLaVA-NeXT requires >= 4.38, OneVision >= 4.45
+accelerate>=0.28.0
+tokenizers>=0.15.0
+
+# ── Quantization ───────────────────────────────────────────────────────────────
+bitsandbytes>=0.43.0              # 4-bit / 8-bit quantization
+
+# ── Vision ─────────────────────────────────────────────────────────────────────
+Pillow>=10.0.0
+numpy>=1.24.0
+
+# ── API Server ─────────────────────────────────────────────────────────────────
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+pydantic>=2.5.0
+python-multipart>=0.0.9           # File upload support
+httpx>=0.27.0                     # Async HTTP client (used in tests)
+
+# ── Inference & Optimisation ───────────────────────────────────────────────────
+sentencepiece>=0.1.99             # Required by some tokenizers
+protobuf>=3.20.0
+
+# ── Optional: Medical / DICOM ──────────────────────────────────────────────────
+# pydicom>=2.4.0                  # Uncomment for DICOM support
+# pylibjpeg>=2.0                  # DICOM JPEG codec
+# pylibjpeg-libjpeg               # Lossless JPEG for DICOM
+
+# ── Optional: Computer Vision ──────────────────────────────────────────────────
+# opencv-python>=4.8.0            # Blur detection + advanced preprocessing
+
+# ── Optional: Video ────────────────────────────────────────────────────────────
+# av>=11.0.0                      # PyAV — required for video inference
+
+# ── Optional: Optimised Inference ─────────────────────────────────────────────
+# vllm>=0.4.0                     # High-throughput batched inference
+# triton>=2.2.0                   # Kernel fusion (auto-installed with flash-attn)
+
+# ── Fine-Tuning ────────────────────────────────────────────────────────────────
+# peft>=0.10.0                    # LoRA / QLoRA
+# deepspeed>=0.14.0               # ZeRO-2/3 for multi-GPU training
+# trl>=0.8.0                      # SFTTrainer, DPO
+
+# ── Testing ────────────────────────────────────────────────────────────────────
+pytest>=8.0.0
+pytest-asyncio>=0.23.0
+pytest-cov>=4.1.0
+httpx>=0.27.0
+
+# ── Utilities ──────────────────────────────────────────────────────────────────
+pyyaml>=6.0                       # Config loading
+requests>=2.31.0                  # URL image loading
+tqdm>=4.66.0                      # Progress bars
